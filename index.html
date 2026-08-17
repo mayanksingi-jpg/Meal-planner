@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vegetarian Indian Meal Planner</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --card: #ffffff;
+    --breakfast: #eb6834;
+    --lunch: #2a78d6;
+    --dinner: #4a3aa7;
+    --good: #0ca30c;
+    --warning: #c98500;
+    --success-text: #006300;
+    --today-bg: #fff6e9;
+    --today-ring: #eda100;
+    --chip-bg: #f2f1ec;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --card: #222221;
+      --breakfast: #d95926;
+      --lunch: #3987e5;
+      --dinner: #9085e9;
+      --good: #0ca30c;
+      --warning: #c98500;
+      --success-text: #0ca30c;
+      --today-bg: #2a2213;
+      --today-ring: #c98500;
+      --chip-bg: #2c2c2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+  }
+  h1 { font-size: 19px; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .subtitle { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; line-height: 1.4; }
+  .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stat-chip {
+    background: var(--chip-bg); border-radius: 999px; padding: 5px 10px;
+    font-size: 12px; color: var(--text-secondary); white-space: nowrap;
+  }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #search {
+    flex: 1 1 160px; min-width: 120px;
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text-primary); font-size: 14px;
+  }
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip {
+    border: 1px solid var(--border); background: var(--card); color: var(--text-secondary);
+    border-radius: 999px; padding: 7px 12px; font-size: 12.5px; cursor: pointer;
+    user-select: none;
+  }
+  .filter-chip.active { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .today-btn {
+    border: 1px solid var(--today-ring); background: var(--today-bg); color: var(--warning);
+    border-radius: 999px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 12px 60px; }
+  details.month {
+    margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface-1); overflow: hidden;
+  }
+  details.month > summary {
+    list-style: none; cursor: pointer; padding: 13px 16px; font-weight: 600; font-size: 15px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  details.month > summary::-webkit-details-marker { display: none; }
+  details.month > summary::after {
+    content: "›"; transform: rotate(90deg); transition: transform .15s; color: var(--muted); font-size: 18px;
+  }
+  details.month[open] > summary::after { transform: rotate(-90deg); }
+  .month-meta { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .month-body { padding: 0 10px 10px; }
+
+  .day-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin: 8px 0;
+  }
+  .day-card.today { background: var(--today-bg); border-color: var(--today-ring); }
+  .day-card.hidden { display: none; }
+  .day-head {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;
+  }
+  .day-date { font-weight: 700; font-size: 14px; }
+  .day-dow { font-size: 12px; color: var(--text-secondary); }
+  .season-pill {
+    margin-left: auto; font-size: 10.5px; color: var(--text-secondary); background: var(--chip-bg);
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .today-tag { color: var(--warning); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+
+  .meal-row {
+    display: flex; align-items: center; gap: 9px; padding: 7px 4px; border-radius: 8px;
+    cursor: pointer;
+  }
+  .meal-row:active { background: var(--chip-bg); }
+  .meal-row.filtered-out { display: none; }
+  .meal-icon {
+    width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0; color: #fff;
+  }
+  .meal-icon.breakfast { background: var(--breakfast); }
+  .meal-icon.lunch { background: var(--lunch); }
+  .meal-icon.dinner { background: var(--dinner); }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-label { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .meal-name { font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+  .meal-macros { font-size: 11px; color: var(--text-secondary); white-space: nowrap; text-align: right; flex-shrink: 0; }
+  .gi-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .gi-low { background: var(--good); }
+  .gi-medium { background: var(--warning); }
+
+  .day-totals { font-size: 11px; color: var(--muted); padding: 4px 4px 0; border-top: 1px dashed var(--grid); margin-top: 4px; padding-top: 6px; }
+
+  #empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 14px; display: none; }
+
+  /* Modal */
+  #modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  #modal-backdrop.open { display: flex; }
+  #modal {
+    background: var(--surface-1); width: 100%; max-width: 720px; border-radius: 18px 18px 0 0;
+    max-height: 85vh; overflow-y: auto; padding: 18px 20px 28px; position: relative;
+  }
+  @media (min-width: 760px) {
+    #modal-backdrop { align-items: center; }
+    #modal { border-radius: 18px; max-height: 80vh; }
+  }
+  #modal-close {
+    position: sticky; top: 0; float: right; border: none; background: var(--chip-bg); color: var(--text-primary);
+    width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; margin-left: 10px;
+  }
+  #modal h2 { font-size: 18px; margin: 4px 0 4px; padding-right: 40px; }
+  .modal-meal-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; color: #fff; display: inline-block; margin-bottom: 8px; }
+  .macro-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin: 14px 0; }
+  .macro-tile { background: var(--chip-bg); border-radius: 10px; padding: 8px 6px; text-align: center; }
+  .macro-value { font-size: 15px; font-weight: 700; }
+  .macro-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-top: 2px; }
+  .modal-section { margin-top: 14px; }
+  .modal-section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 5px; }
+  .modal-section p { font-size: 13.5px; line-height: 1.5; margin: 0; color: var(--text-primary); }
+  .tip-box { background: var(--chip-bg); border-left: 3px solid var(--good); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-top: 14px; }
+
+  footer { max-width: 720px; margin: 0 auto; padding: 6px 16px 50px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  footer h4 { color: var(--text-secondary); font-size: 12.5px; margin: 16px 0 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; font-size: 11.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vegetarian Indian Meal Planner</h1>
+  <p class="subtitle">Seasonal, high-protein, diabetes-conscious breakfasts, lunches &amp; dinners — no added sugar, no recipe repeated within about a month.</p>
+  <div class="stats-row" id="stats-row"></div>
+  <div class="controls">
+    <input id="search" type="text" placeholder="Search a dish or ingredient…">
+    <button class="today-btn" id="jump-today">Today ↓</button>
+  </div>
+  <div class="filter-chips" id="meal-filters" style="margin-top:8px;">
+    <div class="filter-chip active" data-meal="all">All meals</div>
+    <div class="filter-chip" data-meal="breakfast">Breakfast</div>
+    <div class="filter-chip" data-meal="lunch">Lunch</div>
+    <div class="filter-chip" data-meal="dinner">Dinner</div>
+  </div>
+</header>
+
+<main id="main"></main>
+<div id="empty-state">No dishes match your search.</div>
+
+<footer>
+  <h4>How this plan is built</h4>
+  <p>Every dish draws on legumes, paneer, soy, sprouts, curd, nuts or seeds for protein; whole grains and millets (ragi, jowar, bajra, oats, barley, broken wheat, quinoa) keep the glycemic load low; and vegetables rotate with the season — monsoon (Aug–Sep: gourds, corn, spinach), post-monsoon (Oct: pumpkin, sweet potato), and winter (Nov–Dec: cauliflower, peas, carrot, methi, mustard greens). No dish uses added sugar or jaggery — natural sweetness comes only from vegetables, fruit or spices like cinnamon. Recipes rotate through a pool of over 125 dishes so nothing repeats for roughly four to five weeks.</p>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--good)"></span>Low glycemic index</span>
+    <span><span class="dot" style="background:var(--warning)"></span>Moderate GI — pair with the protein side as written</span>
+  </div>
+  <h4>A note on diabetes management</h4>
+  <p>This planner emphasises fibre, protein and low-GI grains as general good practice, but it is not personalised medical or nutrition advice. If you're managing diabetes, are on glucose-lowering medication or insulin, are pregnant, or have kidney or other conditions that affect diet, please review this plan with your doctor or a registered dietitian before following it — portions and carbohydrate totals may need adjusting to your individual targets.</p>
+</footer>
+
+<div id="modal-backdrop">
+  <div id="modal">
+    <button id="modal-close" aria-label="Close">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const RECIPES = [{"id": "b01", "name": "Moong Dal Chilla with Mint Chutney", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 320, "protein": 18, "carbs": 35, "fiber": 8, "gi": "low", "ingredients": "Split yellow moong dal batter, ginger, green chili, onion, coriander, 1 tsp oil", "method": "Soak & grind moong dal, spread as thin savory pancake on a hot tawa with a teaspoon of oil, serve with mint-coriander chutney.", "tip": "High-protein, low-GI start; pairs well with fibrous chutney to slow glucose release."}, {"id": "b02", "name": "Besan Vegetable Cheela", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 300, "protein": 15, "carbs": 30, "fiber": 6, "gi": "low", "ingredients": "Chickpea flour, grated carrot, onion, capsicum, ajwain, 1 tsp oil", "method": "Whisk besan with water and vegetables into a batter, cook as a thin pancake.", "tip": "Chickpea flour has a low glycemic index and keeps you full for hours."}, {"id": "b03", "name": "Sprouted Moong & Vegetable Salad Bowl", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 280, "protein": 16, "carbs": 28, "fiber": 9, "gi": "low", "ingredients": "Sprouted moong, cucumber, tomato, lemon, roasted peanuts, chaat masala", "method": "Toss sprouts with chopped vegetables, lemon juice and spices; no cooking needed.", "tip": "Raw sprouts retain maximum fibre and enzymes, ideal for stable morning blood sugar."}, {"id": "b04", "name": "Paneer Bhurji with Multigrain Roti", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 20, "carbs": 30, "fiber": 6, "gi": "low", "ingredients": "Low-fat paneer, onion, tomato, capsicum, turmeric, 1 multigrain roti", "method": "Crumble paneer and saute with vegetables and light spices; serve with one small multigrain roti.", "tip": "Paneer's protein blunts the carb spike from the roti."}, {"id": "b05", "name": "Masala Oats with Vegetables & Peanuts", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 330, "protein": 13, "carbs": 38, "fiber": 7, "gi": "medium", "ingredients": "Rolled oats, mixed vegetables, curry leaves, roasted peanuts, 1 tsp oil", "method": "Temper mustard seeds and curry leaves, add vegetables and oats with water, cook 5 minutes.", "tip": "Choose steel-cut/rolled oats (not instant) to keep GI lower; peanuts add healthy fat to blunt the spike."}, {"id": "b06", "name": "Vegetable Daliya (Broken Wheat) Khichdi", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 320, "protein": 12, "carbs": 40, "fiber": 8, "gi": "low", "ingredients": "Broken wheat, moong dal, mixed vegetables, cumin, 1 tsp ghee", "method": "Pressure-cook broken wheat with moong dal and vegetables like a light khichdi.", "tip": "Broken wheat digests slower than refined grains, good for sustained energy."}, {"id": "b07", "name": "Ragi Dosa with Sambar", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 12, "carbs": 42, "fiber": 7, "gi": "low", "ingredients": "Finger millet (ragi) batter, urad dal, mixed vegetable sambar (no sugar)", "method": "Ferment ragi-urad batter overnight, cook as dosa, serve with vegetable sambar.", "tip": "Ragi is one of the lowest-GI millets and rich in calcium - excellent for diabetics."}, {"id": "b08", "name": "Quinoa Vegetable Upma", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 330, "protein": 14, "carbs": 36, "fiber": 6, "gi": "low", "ingredients": "Quinoa, mustard seeds, curry leaves, peas, carrot, 1 tsp oil", "method": "Toast cooked quinoa with tempered vegetables like a classic upma.", "tip": "Quinoa is a complete protein grain with a low glycemic load."}, {"id": "b09", "name": "Sattu Paratha with Curd", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 19, "carbs": 34, "fiber": 7, "gi": "low", "ingredients": "Roasted gram (sattu), whole wheat flour, onion, ajwain, low-fat curd", "method": "Stuff whole wheat dough with spiced sattu filling, roast on tawa with minimal oil.", "tip": "Sattu is exceptionally high in protein and fibre, keeps hunger away for hours."}, {"id": "b10", "name": "Chana Dal & Vegetable Cheela", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 310, "protein": 17, "carbs": 32, "fiber": 7, "gi": "low", "ingredients": "Soaked chana dal batter, spinach, onion, cumin", "method": "Grind soaked chana dal with vegetables, cook as a savoury pancake.", "tip": "Chana dal has a very low glycemic index compared to most breakfast grains."}, {"id": "b11", "name": "Roasted Chana & Vegetable Chaat", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 290, "protein": 15, "carbs": 30, "fiber": 8, "gi": "low", "ingredients": "Roasted chana, cucumber, tomato, onion, lemon, chaat masala", "method": "Toss roasted chana with chopped salad vegetables and lemon juice.", "tip": "A crunchy, no-cook, fibre-and-protein option that curbs mid-morning sugar cravings."}, {"id": "b12", "name": "Curd Oats Bowl with Flax & Cinnamon", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 300, "protein": 14, "carbs": 30, "fiber": 6, "gi": "low", "ingredients": "Low-fat curd, rolled oats (soaked), flaxseed powder, cinnamon, chopped apple (small)", "method": "Soak oats in curd overnight, top with flaxseed, cinnamon and a few apple pieces.", "tip": "Cinnamon has been shown to modestly improve insulin sensitivity; no added sugar needed as apple gives natural sweetness."}, {"id": "b13", "name": "Vegetable Besan Toast (Whole Wheat)", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 310, "protein": 14, "carbs": 32, "fiber": 6, "gi": "low", "ingredients": "Whole wheat bread, besan batter, grated vegetables, 1 tsp oil", "method": "Dip whole-wheat bread in a savoury besan-vegetable batter, shallow toast lightly.", "tip": "Using whole wheat bread keeps fibre high and glycemic response moderate."}, {"id": "b14", "name": "Soya Chunk Bhurji with Roti", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 22, "carbs": 28, "fiber": 6, "gi": "low", "ingredients": "Soaked soya chunks (minced), onion, tomato, turmeric, 1 roti", "method": "Saute minced soya chunks with onion-tomato masala, serve with one small roti.", "tip": "Soya is one of the richest plant protein sources - great for a lean, filling breakfast."}, {"id": "b15", "name": "Foxtail Millet Upma", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 310, "protein": 11, "carbs": 38, "fiber": 6, "gi": "low", "ingredients": "Foxtail millet, mustard seeds, curry leaves, mixed vegetables, 1 tsp oil", "method": "Cook foxtail millet like rava upma with tempered vegetables.", "tip": "Millets release glucose more slowly than rice or semolina."}, {"id": "b16", "name": "Moong Dal & Vegetable Dosa", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 320, "protein": 16, "carbs": 34, "fiber": 7, "gi": "low", "ingredients": "Moong dal batter, grated carrot & cabbage, cumin", "method": "Grind moong dal into a batter, mix in grated vegetables, cook thin on tawa.", "tip": "Pairing dal-based dosa with vegetables adds fibre that slows digestion."}, {"id": "b17", "name": "Vegetable Oats Idli", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 300, "protein": 13, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Oats, semolina (small amount), curd, grated carrot, peas", "method": "Mix oats, a little semolina, curd and vegetables into idli batter, steam in idli moulds.", "tip": "Steamed, oil-free idlis are ideal for a lean, low-GI breakfast."}, {"id": "b18", "name": "Multigrain Vegetable Paratha with Curd", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 15, "carbs": 36, "fiber": 7, "gi": "low", "ingredients": "Whole wheat + besan + oats flour mix, mixed grated vegetables, low-fat curd", "method": "Knead a multigrain dough with grated vegetables, roll and roast with minimal oil.", "tip": "Combining three grains lowers the overall glycemic load versus wheat alone."}, {"id": "b19", "name": "Paneer Stuffed Multigrain Paratha", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 21, "carbs": 32, "fiber": 6, "gi": "low", "ingredients": "Low-fat paneer stuffing, multigrain dough, mint, 1 tsp oil", "method": "Stuff spiced crumbled paneer into multigrain dough, roast lightly.", "tip": "High protein filling means one paratha is enough to feel full and energetic."}, {"id": "b20", "name": "Buckwheat (Kuttu) Vegetable Chilla", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 300, "protein": 12, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Buckwheat flour, grated bottle gourd or carrot, cumin, 1 tsp oil", "method": "Whisk buckwheat flour with water and vegetables, cook as a thin pancake.", "tip": "Buckwheat is gluten-free with a low glycemic index, gentle on blood sugar."}, {"id": "b21", "name": "Barley (Jau) Vegetable Daliya", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 310, "protein": 11, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Cracked barley, mixed vegetables, cumin, 1 tsp ghee", "method": "Pressure-cook cracked barley with vegetables into a soft savoury porridge.", "tip": "Barley's soluble fibre (beta-glucan) is well studied for blunting blood sugar spikes."}, {"id": "b22", "name": "Mixed Millet Dosa (Ragi + Jowar)", "meal": "breakfast", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 330, "protein": 12, "carbs": 40, "fiber": 7, "gi": "low", "ingredients": "Ragi + jowar flour batter, urad dal, fenugreek seeds", "method": "Ferment a millet-urad batter overnight, cook thin dosas.", "tip": "Two low-GI millets together give a steadier energy release than rice dosa."}, {"id": "b23", "name": "Corn & Spinach Besan Chilla", "meal": "breakfast", "months": [8, 9], "cal": 300, "protein": 14, "carbs": 32, "fiber": 7, "gi": "low", "ingredients": "Fresh corn kernels, spinach, besan, cumin, 1 tsp oil", "method": "Mix besan batter with fresh corn and chopped spinach, cook as chilla.", "tip": "Monsoon spinach adds iron and fibre; pair with protein-rich besan for stable energy."}, {"id": "b24", "name": "Bottle Gourd & Moong Dal Cheela", "meal": "breakfast", "months": [8, 9], "cal": 280, "protein": 15, "carbs": 28, "fiber": 6, "gi": "low", "ingredients": "Grated lauki, moong dal batter, ginger, cumin", "method": "Fold grated bottle gourd into moong dal batter, cook as a thin cheela.", "tip": "Lauki is very high in water and fibre, low in calories - great for a lean breakfast."}, {"id": "b25", "name": "Ridge Gourd Vegetable Poha (Brown Poha)", "meal": "breakfast", "months": [8, 9], "cal": 310, "protein": 10, "carbs": 40, "fiber": 6, "gi": "medium", "ingredients": "Thick brown/red poha, grated turai, peanuts, mustard seeds, 1 tsp oil", "method": "Saute grated ridge gourd and peanuts, fold in soaked brown poha.", "tip": "Choosing thick/brown poha instead of white lowers the glycemic impact."}, {"id": "b26", "name": "Sweet Corn & Vegetable Upma", "meal": "breakfast", "months": [8, 9], "cal": 300, "protein": 11, "carbs": 38, "fiber": 6, "gi": "medium", "ingredients": "Semolina (part-substituted with oats), sweet corn, carrot, 1 tsp oil", "method": "Blend rava with oats, temper with vegetables and corn, cook as upma.", "tip": "Mixing oats into the semolina reduces the overall glycemic load of a rava dish."}, {"id": "b27", "name": "Steamed Besan Rolls (Patra-style)", "meal": "breakfast", "months": [8, 9], "cal": 290, "protein": 13, "carbs": 30, "fiber": 7, "gi": "low", "ingredients": "Besan, colocasia/spinach leaves, tamarind (no sugar), ginger", "method": "Spread spiced besan paste on leaves, roll, steam, slice and lightly pan-sear.", "tip": "Steaming instead of frying keeps this traditional favourite lean."}, {"id": "b28", "name": "Spinach & Sprouts Moong Wrap", "meal": "breakfast", "months": [8, 9], "cal": 320, "protein": 17, "carbs": 32, "fiber": 8, "gi": "low", "ingredients": "Whole wheat roti, sauteed spinach, sprouted moong, mint chutney", "method": "Fill a whole-wheat roti with sauteed spinach and sprouts, roll into a wrap.", "tip": "Combining iron-rich spinach with sprouted protein supports steady energy in humid weather."}, {"id": "b29", "name": "Ivy Gourd (Tindora) Besan Cheela", "meal": "breakfast", "months": [8, 9], "cal": 280, "protein": 14, "carbs": 28, "fiber": 6, "gi": "low", "ingredients": "Thinly sliced tindora, besan batter, ajwain", "method": "Fold sliced tindora into besan batter, cook as a thin cheela.", "tip": "A light, low-calorie monsoon vegetable that keeps the meal from feeling heavy."}, {"id": "b30", "name": "Green Moong & Bottle Gourd Khichdi", "meal": "breakfast", "months": [8, 9], "cal": 310, "protein": 15, "carbs": 36, "fiber": 7, "gi": "low", "ingredients": "Whole green moong, grated lauki, cumin, 1 tsp ghee", "method": "Pressure-cook whole moong with lauki into a light khichdi.", "tip": "A gentle, high-fibre breakfast suited to heavy monsoon mornings."}, {"id": "b31", "name": "Pumpkin & Oats Savory Pancake", "meal": "breakfast", "months": [9, 10, 11], "cal": 300, "protein": 12, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Grated pumpkin, oats flour, cumin, 1 tsp oil", "method": "Mix grated pumpkin with oats flour and spices, cook as a thick pancake.", "tip": "Pumpkin is fibre-rich despite its sweetness, and pairs well with oats for a low-GI plate."}, {"id": "b32", "name": "Sweet Potato & Moong Dal Tikki (Baked)", "meal": "breakfast", "months": [9, 10, 11], "cal": 310, "protein": 13, "carbs": 36, "fiber": 6, "gi": "medium", "ingredients": "Boiled sweet potato, cooked moong dal, ginger, coriander", "method": "Mash sweet potato with moong dal, shape tikkis, bake instead of frying.", "tip": "Baking instead of deep-frying keeps this seasonal favourite lean; pair with a side salad to lower the GI."}, {"id": "b33", "name": "Roasted Pumpkin Seed & Vegetable Daliya", "meal": "breakfast", "months": [9, 10, 11], "cal": 320, "protein": 13, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Broken wheat, mixed vegetables, roasted pumpkin seeds", "method": "Cook broken wheat daliya with vegetables, top with roasted pumpkin seeds.", "tip": "Pumpkin seeds add magnesium and healthy fat which supports insulin function."}, {"id": "b34", "name": "Amaranth Porridge with Nuts", "meal": "breakfast", "months": [9, 10, 11, 11, 12], "cal": 300, "protein": 11, "carbs": 34, "fiber": 5, "gi": "low", "ingredients": "Amaranth (rajgira), milk (toned) or water, almonds, cinnamon", "method": "Simmer amaranth in milk or water until porridge-like, top with chopped almonds and cinnamon.", "tip": "Amaranth is gluten-free and mineral-dense; cinnamon adds flavour without any sugar."}, {"id": "b35", "name": "Vegetable Rava Idli (Coarse Semolina)", "meal": "breakfast", "months": [9, 10, 11], "cal": 300, "protein": 12, "carbs": 36, "fiber": 5, "gi": "medium", "ingredients": "Coarse semolina, curd, grated carrot & peas, eno-free fermentation", "method": "Rest a semolina-curd-vegetable batter, steam as idlis.", "tip": "Steamed idlis stay light; pair with a protein-rich chutney (peanut/coconut) to balance the GI."}, {"id": "b36", "name": "Colocasia (Arbi) Roast with Sattu Roti", "meal": "breakfast", "months": [9, 10, 11], "cal": 310, "protein": 14, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Boiled arbi, light spices, sattu-stuffed roti", "method": "Pan-roast boiled arbi cubes with minimal oil and spices; serve with a small sattu roti.", "tip": "Keep the arbi portion modest since root vegetables are higher-GI; the sattu roti's protein balances the plate."}, {"id": "b37", "name": "Methi Thepla with Curd", "meal": "breakfast", "months": [11, 12], "cal": 300, "protein": 13, "carbs": 32, "fiber": 6, "gi": "low", "ingredients": "Fresh fenugreek leaves, whole wheat flour, low-fat curd", "method": "Knead fenugreek leaves into whole wheat dough, roast theplas with minimal oil.", "tip": "Fenugreek (methi) is well known to help moderate post-meal blood sugar."}, {"id": "b38", "name": "Gajar (Carrot) & Moong Dal Paratha", "meal": "breakfast", "months": [11, 12], "cal": 310, "protein": 14, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Grated carrot, cooked moong dal, whole wheat dough", "method": "Stuff wheat dough with a spiced carrot-moong dal mix, roast lightly.", "tip": "Carrots are moderate GI but the dal and fibre keep the overall meal low glycemic load."}, {"id": "b39", "name": "Green Peas & Besan Cheela", "meal": "breakfast", "months": [11, 12], "cal": 300, "protein": 15, "carbs": 30, "fiber": 7, "gi": "low", "ingredients": "Fresh green peas (mashed), besan batter, ginger", "method": "Mix mashed peas into besan batter, cook as a thin cheela.", "tip": "Winter peas are protein-rich among vegetables, boosting satiety."}, {"id": "b40", "name": "Cauliflower & Vegetable Daliya", "meal": "breakfast", "months": [11, 12], "cal": 310, "protein": 12, "carbs": 36, "fiber": 6, "gi": "low", "ingredients": "Broken wheat, grated cauliflower, peas, cumin", "method": "Cook broken wheat with grated cauliflower and peas as a savoury porridge.", "tip": "Cruciferous cauliflower adds bulk and fibre with very few calories."}, {"id": "b41", "name": "Til & Bajra Paratha with Curd", "meal": "breakfast", "months": [11, 12], "cal": 320, "protein": 13, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Pearl millet (bajra) flour, sesame seeds, low-fat curd", "method": "Knead bajra flour with sesame seeds into dough, roast on tawa with minimal oil.", "tip": "Sesame's healthy fats and bajra's low GI make this a warming, steady-energy winter breakfast."}, {"id": "b42", "name": "Sarson (Mustard Greens) Besan Muthia", "meal": "breakfast", "months": [11, 12], "cal": 290, "protein": 14, "carbs": 28, "fiber": 8, "gi": "low", "ingredients": "Mustard greens, besan, ginger, ajwain, steamed then lightly pan-seared", "method": "Mix chopped mustard greens into a besan dough, shape into small rolls, steam and lightly sear.", "tip": "Steaming keeps this classic winter dish light while mustard greens add iron and fibre."}, {"id": "b43", "name": "Radish (Mooli) Stuffed Whole Wheat Paratha", "meal": "breakfast", "months": [11, 12], "cal": 310, "protein": 12, "carbs": 34, "fiber": 6, "gi": "low", "ingredients": "Grated radish (squeezed dry), whole wheat dough, ajwain", "method": "Stuff whole wheat dough with spiced grated radish, roast with minimal oil.", "tip": "Radish is very low-calorie and its fibre slows digestion of the accompanying grain."}, {"id": "b44", "name": "Spinach & Corn Besan Cheela", "meal": "breakfast", "months": [11, 12], "cal": 300, "protein": 14, "carbs": 30, "fiber": 7, "gi": "low", "ingredients": "Spinach, sweet corn, besan batter, cumin", "method": "Fold spinach and corn into besan batter, cook as a cheela.", "tip": "A vegetable-forward, protein-anchored plate that keeps mornings light yet filling."}, {"id": "l01", "name": "Moong Dal Tadka with Sauteed Vegetables & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 480, "protein": 20, "carbs": 55, "fiber": 10, "gi": "low", "ingredients": "Yellow moong dal, mixed seasonal vegetable sabzi, 1-2 whole wheat rotis", "method": "Simmer moong dal with turmeric, temper with cumin and garlic; serve with sauteed vegetables and roti.", "tip": "Moong dal is among the easiest-to-digest, lowest-GI legumes - a diabetes-friendly staple."}, {"id": "l02", "name": "Rajma with Brown Rice (small portion) & Salad", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 520, "protein": 19, "carbs": 60, "fiber": 12, "gi": "low", "ingredients": "Kidney beans, tomato-onion masala, brown rice, cucumber-tomato salad", "method": "Pressure-cook rajma in a light tomato-onion gravy; serve with a modest portion of brown rice and raw salad.", "tip": "Keep rice portion to about half a cup and load the plate with rajma and salad to lower the glycemic load."}, {"id": "l03", "name": "Chole with Quinoa & Cucumber Raita", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 500, "protein": 21, "carbs": 55, "fiber": 12, "gi": "low", "ingredients": "Chickpeas, tomato masala, quinoa, low-fat curd raita", "method": "Cook chickpeas in a lightly spiced tomato masala; serve over quinoa with cucumber raita.", "tip": "Swapping rice for quinoa adds protein and lowers the meal's overall GI."}, {"id": "l04", "name": "Palak Paneer (Low-Fat) with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 490, "protein": 22, "carbs": 45, "fiber": 9, "gi": "low", "ingredients": "Spinach puree, low-fat paneer cubes, garlic, minimal cream/cashew", "method": "Cook pureed spinach with light spices, add paneer cubes; serve with one to two rotis.", "tip": "Skip the cream - use a spoon of curd or a few soaked cashews blended in for creaminess instead."}, {"id": "l05", "name": "Bhindi Masala with Moong Dal & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 470, "protein": 18, "carbs": 50, "fiber": 10, "gi": "low", "ingredients": "Okra, onion-tomato masala, moong dal, roti", "method": "Stir-fry okra until non-sticky with light spices; serve alongside moong dal and roti.", "tip": "Okra's soluble fibre helps slow carbohydrate absorption."}, {"id": "l06", "name": "Lauki Chana Dal with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 17, "carbs": 52, "fiber": 9, "gi": "low", "ingredients": "Bottle gourd, split Bengal gram (chana dal), roti", "method": "Cook bottle gourd with chana dal until soft, light tempering; serve with roti.", "tip": "A light, high-fibre combination that's easy on digestion and blood sugar."}, {"id": "l07", "name": "Baingan Bharta with Dal & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 17, "carbs": 50, "fiber": 10, "gi": "low", "ingredients": "Roasted mashed brinjal, onion-tomato, toor dal, roti", "method": "Roast brinjal over flame, mash and cook with onion-tomato masala; serve with dal and roti.", "tip": "Smoky roasted brinjal is low-calorie and adds bulk with minimal carbs."}, {"id": "l08", "name": "Mixed Vegetable Sabzi with Toor Dal & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 480, "protein": 18, "carbs": 52, "fiber": 10, "gi": "low", "ingredients": "Seasonal mixed vegetables, toor dal, roti", "method": "Saute a colourful mix of vegetables with light spices; pair with toor dal and roti.", "tip": "Rotating vegetables keeps micronutrient intake broad while calories stay controlled."}, {"id": "l09", "name": "Besan Kadhi (No Sugar) with Vegetable Sabzi & Rice", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 470, "protein": 16, "carbs": 54, "fiber": 8, "gi": "medium", "ingredients": "Besan-curd kadhi (no jaggery/sugar), steamed vegetables, small portion brown rice", "method": "Whisk curd with besan and spices, simmer into a tangy kadhi; serve with steamed vegetables and a small portion of rice.", "tip": "Traditional kadhi often uses sugar or jaggery - this version skips it entirely, using spices for flavour."}, {"id": "l10", "name": "Soya Chunk Curry with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 500, "protein": 25, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Soaked soya chunks, onion-tomato gravy, roti", "method": "Simmer soya chunks in a lightly spiced onion-tomato gravy; serve with roti.", "tip": "Soya chunks are one of the highest plant-protein foods, great for a lean, muscle-supporting lunch."}, {"id": "l11", "name": "Paneer Tikka Masala (Light) with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 510, "protein": 23, "carbs": 46, "fiber": 8, "gi": "low", "ingredients": "Grilled low-fat paneer, tomato-onion gravy without cream, roti", "method": "Grill marinated paneer cubes, simmer briefly in a light tomato gravy; serve with roti.", "tip": "Grilling instead of frying the paneer keeps this comfort favourite lean."}, {"id": "l12", "name": "Chickpea & Vegetable Salad Bowl", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 440, "protein": 20, "carbs": 48, "fiber": 12, "gi": "low", "ingredients": "Boiled chickpeas, cucumber, tomato, bell pepper, lemon-olive oil dressing", "method": "Toss boiled chickpeas with chopped vegetables and a light lemon dressing.", "tip": "A no-grain, high-fibre lunch option that's naturally very filling."}, {"id": "l13", "name": "Masoor Dal with Sauteed Greens & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 18, "carbs": 50, "fiber": 9, "gi": "low", "ingredients": "Red lentils (masoor), seasonal greens, roti", "method": "Cook masoor dal until soft, lightly temper; saute greens separately; serve with roti.", "tip": "Masoor dal cooks quickly and has a low glycemic index."}, {"id": "l14", "name": "Sprouts Curry with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 20, "carbs": 48, "fiber": 11, "gi": "low", "ingredients": "Mixed sprouts (moong, matki), onion-tomato masala, roti", "method": "Simmer mixed sprouts in a light tomato-onion gravy; serve with roti.", "tip": "Sprouting increases both protein availability and fibre content."}, {"id": "l15", "name": "Sambar with Brown Rice & Steamed Vegetables", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 480, "protein": 17, "carbs": 55, "fiber": 10, "gi": "low", "ingredients": "Toor dal, tamarind, mixed vegetables, brown rice", "method": "Cook toor dal with tamarind and vegetables into sambar; serve with a modest portion of brown rice.", "tip": "Loading the sambar with vegetables adds fibre that offsets the rice's glycemic impact."}, {"id": "l16", "name": "Vegetable Kootu with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 17, "carbs": 50, "fiber": 10, "gi": "low", "ingredients": "Mixed vegetables, moong/toor dal, light coconut, cumin", "method": "Cook vegetables with dal and a touch of ground coconut into a mild kootu; serve with roti.", "tip": "A South Indian classic that's naturally protein-and-fibre balanced."}, {"id": "l17", "name": "Mixed Dal Khichdi with Vegetables & Curd", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 490, "protein": 19, "carbs": 54, "fiber": 9, "gi": "low", "ingredients": "Moong + masoor dal, brown rice, mixed vegetables, low-fat curd", "method": "Pressure-cook dals with brown rice and vegetables into a soft khichdi; serve with curd.", "tip": "A one-pot balanced meal - protein, fibre and slow-release carbs together lower the overall GI."}, {"id": "l18", "name": "Paneer Bhurji with Salad & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 480, "protein": 22, "carbs": 42, "fiber": 8, "gi": "low", "ingredients": "Low-fat paneer, onion-tomato-capsicum, roti, side salad", "method": "Crumble and saute paneer with vegetables; serve with roti and a big side salad.", "tip": "Starting the meal with the salad first can further blunt the post-meal glucose rise."}, {"id": "l19", "name": "Chana Masala with Jowar Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 500, "protein": 20, "carbs": 52, "fiber": 11, "gi": "low", "ingredients": "Chickpeas, tomato masala, jowar (sorghum) roti", "method": "Cook chickpeas in a spiced tomato masala; serve with jowar roti instead of wheat.", "tip": "Jowar has a lower glycemic index than wheat, useful for rotating grains."}, {"id": "l20", "name": "Matar Paneer (Light) with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 500, "protein": 21, "carbs": 46, "fiber": 9, "gi": "low", "ingredients": "Green peas, low-fat paneer, light tomato gravy, roti", "method": "Simmer peas and paneer in a light tomato gravy without cream; serve with roti.", "tip": "A comforting classic made lean by skipping cream and using minimal oil."}, {"id": "l21", "name": "Vegetable Korma (Light Coconut) with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 490, "protein": 16, "carbs": 50, "fiber": 9, "gi": "medium", "ingredients": "Mixed vegetables, light coconut-cashew paste, roti", "method": "Simmer vegetables in a thin coconut-cashew gravy with mild spices; serve with roti.", "tip": "Use coconut sparingly - a little goes a long way in flavour without excess saturated fat."}, {"id": "l22", "name": "Rajma Chawal (Brown Rice) with Salad", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 520, "protein": 19, "carbs": 60, "fiber": 12, "gi": "low", "ingredients": "Kidney beans, tomato masala, brown rice, onion-cucumber salad", "method": "Simmer rajma in a tomato-based gravy; serve with a modest brown rice portion and raw salad.", "tip": "A weekend comfort classic made diabetes-friendly with brown rice and a generous salad side."}, {"id": "l23", "name": "Vegetable Jalfrezi with Dal & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 470, "protein": 17, "carbs": 50, "fiber": 10, "gi": "low", "ingredients": "Julienned mixed vegetables, light soy-tomato sauce, dal, roti", "method": "Stir-fry julienned vegetables quickly on high heat; serve with dal and roti.", "tip": "Quick stir-frying preserves more fibre and nutrients than long stewing."}, {"id": "l24", "name": "Toor Dal with Pumpkin Sabzi & Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 460, "protein": 17, "carbs": 50, "fiber": 9, "gi": "medium", "ingredients": "Toor dal, pumpkin, cumin, roti", "method": "Cook pumpkin with light spices; serve with toor dal and roti.", "tip": "Pair pumpkin (moderate GI) with the dal's protein and fibre to keep the meal balanced."}, {"id": "l25", "name": "Chana Chaat Salad Bowl", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 440, "protein": 19, "carbs": 46, "fiber": 12, "gi": "low", "ingredients": "Boiled black chana, onion, tomato, cucumber, lemon, chaat masala", "method": "Toss boiled black chickpeas with chopped vegetables, lemon and spices.", "tip": "Black chana has a lower GI than white chickpeas and extra fibre."}, {"id": "l26", "name": "Vegetable & Moong Dal Khichdi with Ghee (light)", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 470, "protein": 18, "carbs": 52, "fiber": 9, "gi": "low", "ingredients": "Moong dal, brown rice, mixed vegetables, 1 tsp ghee", "method": "Pressure-cook moong dal, brown rice and vegetables together; finish with a teaspoon of ghee.", "tip": "A small amount of ghee adds satiety and helps the fat-soluble vitamins in vegetables absorb better."}, {"id": "l27", "name": "Tofu & Vegetable Stir-fry with Roti", "meal": "lunch", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 490, "protein": 23, "carbs": 42, "fiber": 8, "gi": "low", "ingredients": "Firm tofu, mixed vegetables, light soy-ginger-garlic sauce, roti", "method": "Stir-fry tofu and vegetables quickly with minimal oil and a light sauce; serve with roti.", "tip": "Tofu is a lean, cholesterol-free protein that fits well into a diabetes-conscious diet."}, {"id": "l28", "name": "Corn & Spinach Sabzi with Chana Dal & Roti", "meal": "lunch", "months": [8, 9], "cal": 470, "protein": 17, "carbs": 52, "fiber": 10, "gi": "low", "ingredients": "Corn kernels, spinach, chana dal, roti", "method": "Saute corn and spinach lightly; serve with chana dal and roti.", "tip": "Fresh monsoon corn adds natural texture and fibre without any added sugar."}, {"id": "l29", "name": "Ridge Gourd & Moong Dal Sabzi with Roti", "meal": "lunch", "months": [8, 9], "cal": 450, "protein": 17, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Ridge gourd (turai), moong dal, cumin, roti", "method": "Cook ridge gourd with moong dal until soft; serve with roti.", "tip": "Ridge gourd is very low calorie and high water content - light on the gut in humid weather."}, {"id": "l30", "name": "Bottle Gourd Kofta Curry (Baked) with Roti", "meal": "lunch", "months": [8, 9], "cal": 470, "protein": 17, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Grated lauki-besan koftas (baked, not fried), tomato gravy, roti", "method": "Shape lauki-besan koftas and bake instead of deep-frying; simmer briefly in tomato gravy.", "tip": "Baking the koftas keeps this festive-style dish lean and diabetes-friendly."}, {"id": "l31", "name": "Tindora (Ivy Gourd) Sabzi with Dal & Roti", "meal": "lunch", "months": [8, 9], "cal": 450, "protein": 17, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Ivy gourd, toor dal, roti", "method": "Stir-fry sliced tindora with light spices; serve with dal and roti.", "tip": "A low-GI monsoon vegetable that's gentle on digestion."}, {"id": "l32", "name": "Colocasia (Arbi) Sabzi with Dal & Roti (modest portion)", "meal": "lunch", "months": [8, 9], "cal": 460, "protein": 16, "carbs": 50, "fiber": 9, "gi": "medium", "ingredients": "Arbi, toor dal, roti", "method": "Pan-roast boiled arbi cubes with light spices; keep portion modest, serve with dal and roti.", "tip": "Arbi is starchier, so balance the plate with extra dal and a side salad."}, {"id": "l33", "name": "Green Moong & Vegetable Curry with Roti", "meal": "lunch", "months": [8, 9], "cal": 460, "protein": 19, "carbs": 48, "fiber": 10, "gi": "low", "ingredients": "Whole green moong, seasonal vegetables, roti", "method": "Simmer whole green moong with vegetables in a light gravy; serve with roti.", "tip": "Whole moong retains its skin and fibre, slower to digest than split dals."}, {"id": "l34", "name": "Pumpkin & Chana Dal Sabzi with Roti", "meal": "lunch", "months": [9, 10, 11], "cal": 470, "protein": 18, "carbs": 50, "fiber": 9, "gi": "medium", "ingredients": "Pumpkin, chana dal, roti", "method": "Cook pumpkin with chana dal and light spices; serve with roti.", "tip": "Chana dal's protein and fibre offset pumpkin's moderate GI."}, {"id": "l35", "name": "Sweet Potato & Spinach Curry with Roti", "meal": "lunch", "months": [9, 10, 11], "cal": 480, "protein": 16, "carbs": 54, "fiber": 9, "gi": "medium", "ingredients": "Sweet potato (modest portion), spinach, roti", "method": "Cook diced sweet potato with spinach in a light gravy; serve with roti.", "tip": "Keep sweet potato portion small and pair with the spinach's fibre and a side salad."}, {"id": "l36", "name": "Mushroom Matar Sabzi with Dal & Roti", "meal": "lunch", "months": [9, 10, 11], "cal": 460, "protein": 19, "carbs": 46, "fiber": 8, "gi": "low", "ingredients": "Mushrooms, green peas, light gravy, dal, roti", "method": "Saute mushrooms and peas in a light tomato-onion base; serve with dal and roti.", "tip": "Mushrooms are very low in carbs and add a meaty texture without extra calories."}, {"id": "l37", "name": "Amaranth Leaves (Chaulai) Dal with Roti", "meal": "lunch", "months": [9, 10, 11], "cal": 450, "protein": 18, "carbs": 46, "fiber": 9, "gi": "low", "ingredients": "Amaranth greens, moong dal, roti", "method": "Cook amaranth leaves with moong dal until soft; serve with roti.", "tip": "Seasonal greens like chaulai are iron- and fibre-rich with minimal calories."}, {"id": "l38", "name": "Beetroot & Carrot Salad with Rajma", "meal": "lunch", "months": [9, 10, 11], "cal": 470, "protein": 19, "carbs": 50, "fiber": 11, "gi": "medium", "ingredients": "Grated beetroot, carrot, boiled rajma, lemon dressing", "method": "Toss grated beetroot and carrot with boiled rajma and a lemon dressing.", "tip": "Have this alongside protein (rajma) to offset beetroot's natural sugars."}, {"id": "l39", "name": "Vegetable Stew with Quinoa", "meal": "lunch", "months": [9, 10, 11], "cal": 470, "protein": 17, "carbs": 50, "fiber": 9, "gi": "low", "ingredients": "Mixed vegetables, light coconut milk, quinoa", "method": "Simmer vegetables in a thin coconut-milk stew with mild spices; serve over quinoa.", "tip": "A Kerala-style light stew that's naturally low in added fat and sugar."}, {"id": "l40", "name": "Aloo Gobi (Potato Modest + Cauliflower) with Dal & Roti", "meal": "lunch", "months": [11, 12], "cal": 470, "protein": 17, "carbs": 52, "fiber": 9, "gi": "medium", "ingredients": "Cauliflower, a small portion of potato, toor dal, roti", "method": "Saute cauliflower with a modest amount of potato and light spices; serve with dal and roti.", "tip": "Favour cauliflower over potato in the ratio to keep the plate's glycemic load lower."}, {"id": "l41", "name": "Sarson ka Saag (Light) with Makki Roti (small) & Dal", "meal": "lunch", "months": [11, 12], "cal": 480, "protein": 18, "carbs": 50, "fiber": 10, "gi": "medium", "ingredients": "Mustard & spinach greens, minimal ghee, small makki roti, moong dal", "method": "Cook mustard and spinach greens down into a light saag with minimal ghee; serve with a small makki roti and dal.", "tip": "Keep the makki roti portion small and skip the traditional sugar/jaggery sometimes added to saag."}, {"id": "l42", "name": "Gobi Matar with Roti", "meal": "lunch", "months": [11, 12], "cal": 460, "protein": 17, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Cauliflower, green peas, light tomato masala, roti", "method": "Saute cauliflower and peas with light spices; serve with roti.", "tip": "A classic winter combo that's naturally low-calorie and fibre-rich."}, {"id": "l43", "name": "Methi Paneer with Roti", "meal": "lunch", "months": [11, 12], "cal": 490, "protein": 21, "carbs": 44, "fiber": 9, "gi": "low", "ingredients": "Fresh fenugreek leaves, low-fat paneer, light gravy, roti", "method": "Cook fenugreek leaves with paneer in a light tomato-onion base; serve with roti.", "tip": "Methi's bitter compounds are associated with improved blood sugar control."}, {"id": "l44", "name": "Carrot & Peas Pulao (Brown Rice) with Raita", "meal": "lunch", "months": [11, 12], "cal": 480, "protein": 15, "carbs": 55, "fiber": 9, "gi": "medium", "ingredients": "Brown rice, carrot, peas, whole spices, low-fat curd raita", "method": "Cook brown rice with carrots, peas and whole spices; serve with cucumber raita.", "tip": "Brown rice plus a generous raita side keeps this comfort dish diabetes-friendlier than white rice pulao."}, {"id": "l45", "name": "Beetroot Carrot Salad with Dal & Roti", "meal": "lunch", "months": [11, 12], "cal": 460, "protein": 18, "carbs": 48, "fiber": 11, "gi": "medium", "ingredients": "Grated beetroot & carrot salad, moong dal, roti", "method": "Serve a raw grated beetroot-carrot salad alongside moong dal and roti.", "tip": "Eating the raw salad first at the meal can help moderate the overall glucose response."}, {"id": "l46", "name": "Turai Chana Dal with Roti", "meal": "lunch", "months": [11, 12], "cal": 450, "protein": 17, "carbs": 48, "fiber": 9, "gi": "low", "ingredients": "Ridge gourd (late season), chana dal, roti", "method": "Cook ridge gourd with chana dal until soft; serve with roti.", "tip": "A light, easily digestible combination suited to cooler weather."}, {"id": "d01", "name": "Moong Dal Soup with Sauteed Vegetables", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 350, "protein": 16, "carbs": 34, "fiber": 8, "gi": "low", "ingredients": "Yellow moong dal (thin soup consistency), sauteed seasonal vegetables", "method": "Simmer moong dal to a light soup consistency; serve with a side of lightly sauteed vegetables.", "tip": "A thin dal soup at dinner is gentle on digestion and won't spike blood sugar overnight."}, {"id": "d02", "name": "Vegetable Khichdi (Moong Dal, light ghee)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 380, "protein": 16, "carbs": 42, "fiber": 7, "gi": "low", "ingredients": "Moong dal, brown rice, mixed vegetables, 1 tsp ghee", "method": "Pressure-cook moong dal, brown rice and vegetables together; finish with a little ghee.", "tip": "A classic light, easy-to-digest dinner that's kind to the gut and blood sugar."}, {"id": "d03", "name": "Grilled Paneer with Sauteed Vegetables", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 380, "protein": 22, "carbs": 20, "fiber": 7, "gi": "low", "ingredients": "Low-fat paneer, bell peppers, zucchini/lauki, mild marinade", "method": "Marinate paneer lightly and grill; saute mixed vegetables as a side.", "tip": "A low-carb, high-protein dinner option that supports lean muscle and steady overnight sugar."}, {"id": "d04", "name": "Palak Dal with Jowar Roti", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 400, "protein": 17, "carbs": 42, "fiber": 9, "gi": "low", "ingredients": "Spinach, toor/moong dal, jowar roti", "method": "Cook dal with pureed spinach; serve with a jowar roti.", "tip": "Jowar roti at dinner is lighter and lower-GI than wheat."}, {"id": "d05", "name": "Vegetable Clear Soup with Sprouts Salad", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 320, "protein": 17, "carbs": 28, "fiber": 9, "gi": "low", "ingredients": "Mixed vegetable clear soup, mixed sprouts salad", "method": "Simmer vegetables in a light broth for soup; serve alongside a fresh sprouts salad.", "tip": "A near carb-light dinner that's warm, comforting and won't disturb sleep-time glucose."}, {"id": "d06", "name": "Masoor Dal Soup with Multigrain Toast", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 16, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Red lentil soup, one slice multigrain toast", "method": "Simmer masoor dal into a thick soup with light spices; serve with a slice of toasted multigrain bread.", "tip": "Red lentils cook fast and are gentle on the stomach at night."}, {"id": "d07", "name": "Stuffed Capsicum with Paneer & Quinoa", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 390, "protein": 20, "carbs": 32, "fiber": 7, "gi": "low", "ingredients": "Bell peppers, low-fat paneer, cooked quinoa, light spices", "method": "Stuff halved capsicums with a paneer-quinoa mixture, bake until tender.", "tip": "Baking instead of frying keeps this comfort dish light for the evening."}, {"id": "d08", "name": "Tofu & Vegetable Stir-fry (light)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 370, "protein": 21, "carbs": 26, "fiber": 7, "gi": "low", "ingredients": "Firm tofu, broccoli, capsicum, light ginger-garlic sauce", "method": "Stir-fry tofu and vegetables quickly on high heat with minimal oil.", "tip": "A quick, low-carb dinner - protein and fibre without heavy grains before bed."}, {"id": "d09", "name": "Mixed Vegetable Soup with Multigrain Toast", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 13, "carbs": 36, "fiber": 7, "gi": "low", "ingredients": "Seasonal mixed vegetable soup, multigrain toast", "method": "Blend or leave chunky a light vegetable soup; serve with a slice of multigrain toast.", "tip": "A comforting, warm, low-calorie dinner suited to any season."}, {"id": "d10", "name": "Paneer & Vegetable Skewers (Grilled)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 380, "protein": 21, "carbs": 22, "fiber": 6, "gi": "low", "ingredients": "Low-fat paneer, onion, capsicum, tomato, mild marinade", "method": "Skewer paneer and vegetables, grill or pan-sear with minimal oil.", "tip": "A fun, low-carb dinner that still feels indulgent and comforting."}, {"id": "d11", "name": "Cabbage Sabzi with Moong Dal & Roti", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 380, "protein": 16, "carbs": 40, "fiber": 8, "gi": "low", "ingredients": "Shredded cabbage, moong dal, one small roti", "method": "Stir-fry shredded cabbage lightly; serve with dal and a small roti.", "tip": "Cabbage is very low calorie and adds crunch and fibre to a light dinner."}, {"id": "d12", "name": "Spinach & Moong Dal (thick)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 17, "carbs": 36, "fiber": 8, "gi": "low", "ingredients": "Spinach puree, moong dal, minimal ghee tempering", "method": "Cook moong dal with pureed spinach until thick and comforting.", "tip": "An iron- and protein-rich, easy-digesting classic dinner dal."}, {"id": "d13", "name": "Vegetable Barley Soup", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 13, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Pearl/hulled barley, mixed vegetables, herbs", "method": "Simmer barley with vegetables in a light broth until tender.", "tip": "Barley's beta-glucan fibre is one of the better-studied fibres for blood sugar control."}, {"id": "d14", "name": "Tomato Dal Shorba with Salad", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 330, "protein": 15, "carbs": 32, "fiber": 7, "gi": "low", "ingredients": "Thin tomato-dal soup, side salad", "method": "Simmer dal with tomatoes into a thin, tangy shorba; serve with a fresh salad.", "tip": "A light, tangy soup-style dinner that's satisfying without being heavy."}, {"id": "d15", "name": "Vegetable & Paneer Bhurji (no roti)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 21, "carbs": 20, "fiber": 6, "gi": "low", "ingredients": "Low-fat paneer, mixed vegetables, light spices", "method": "Crumble and saute paneer with plenty of vegetables; enjoy without grain for a lighter dinner.", "tip": "Skipping the grain at dinner occasionally helps keep overnight blood sugar steadier."}, {"id": "d16", "name": "Bhindi Dal (thin) with small Roti", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 370, "protein": 16, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Okra, moong dal, one small roti", "method": "Stir-fry okra lightly, serve alongside thin moong dal and a small roti.", "tip": "Okra's fibre plus a light dal makes for an easy, gut-friendly dinner."}, {"id": "d17", "name": "Vegetable Moong Dal Khichdi (extra veg, less rice)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 370, "protein": 17, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Moong dal, small portion brown rice, extra vegetables", "method": "Cook moong dal with a smaller rice ratio and extra chopped vegetables.", "tip": "Tilting the ratio toward dal and vegetables (less rice) lightens the dinner further."}, {"id": "d18", "name": "Chickpea & Vegetable Soup", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 370, "protein": 18, "carbs": 38, "fiber": 10, "gi": "low", "ingredients": "Boiled chickpeas, mixed vegetables, light broth", "method": "Simmer boiled chickpeas with vegetables in a light broth with herbs.", "tip": "A filling, protein-forward soup that works well as a complete light dinner."}, {"id": "d18b", "name": "Vegetable Barley Khichdi (light)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 370, "protein": 15, "carbs": 40, "fiber": 8, "gi": "low", "ingredients": "Pearl barley, moong dal, mixed vegetables, minimal ghee", "method": "Pressure-cook barley with moong dal and vegetables into a soft, light khichdi.", "tip": "Barley digests slowly, helping keep blood sugar steadier through the night."}, {"id": "d18c", "name": "Paneer & Spinach Soup", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 20, "carbs": 24, "fiber": 6, "gi": "low", "ingredients": "Low-fat paneer cubes, pureed spinach, light broth", "method": "Simmer pureed spinach into a light broth, add paneer cubes just before serving.", "tip": "A high-protein, low-carb soup dinner that's warm and comforting."}, {"id": "d18d", "name": "Sprouts & Vegetable Stir-fry (no grain)", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 340, "protein": 19, "carbs": 26, "fiber": 9, "gi": "low", "ingredients": "Mixed sprouts, capsicum, onion, light spices", "method": "Stir-fry sprouts and vegetables quickly with minimal oil.", "tip": "A grain-free, high-fibre dinner option for nights you want to go extra light."}, {"id": "d18e", "name": "Toor Dal Shorba with Roasted Vegetables", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 360, "protein": 16, "carbs": 36, "fiber": 8, "gi": "low", "ingredients": "Toor dal, roasted seasonal vegetables, light spices", "method": "Simmer toor dal into a thin shorba; serve with lightly roasted vegetables.", "tip": "Roasting instead of frying the vegetables keeps this comforting dinner lean."}, {"id": "d18f", "name": "Vegetable Egg-free Oats Soup", "meal": "dinner", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "cal": 330, "protein": 13, "carbs": 34, "fiber": 7, "gi": "low", "ingredients": "Rolled oats, mixed vegetables, light broth, pepper", "method": "Simmer oats with vegetables in a light savoury broth until soft.", "tip": "An unusual but soothing low-GI soup, good for a light close to the day."}, {"id": "d19", "name": "Lauki Dal (thin) with Roti", "meal": "dinner", "months": [8, 9], "cal": 370, "protein": 16, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Bottle gourd, moong dal, one small roti", "method": "Cook bottle gourd with moong dal into a light dal; serve with a small roti.", "tip": "Very light and hydrating, ideal for humid monsoon evenings."}, {"id": "d20", "name": "Corn & Vegetable Soup", "meal": "dinner", "months": [8, 9], "cal": 330, "protein": 13, "carbs": 36, "fiber": 6, "gi": "low", "ingredients": "Fresh corn, mixed vegetables, light broth", "method": "Simmer corn kernels with vegetables in a light broth.", "tip": "A warm, comforting soup that makes use of monsoon-fresh corn without any added sugar."}, {"id": "d21", "name": "Ridge Gourd Sabzi with Dal & small Roti", "meal": "dinner", "months": [8, 9], "cal": 370, "protein": 16, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Ridge gourd, moong dal, small roti", "method": "Cook ridge gourd with light spices; serve with dal and a small roti.", "tip": "A gentle, low-calorie dinner that's easy on digestion during monsoon."}, {"id": "d22", "name": "Spinach & Corn Stir-fry with Paneer", "meal": "dinner", "months": [8, 9], "cal": 370, "protein": 20, "carbs": 26, "fiber": 7, "gi": "low", "ingredients": "Spinach, corn kernels, low-fat paneer cubes", "method": "Stir-fry spinach and corn briefly, fold in paneer cubes at the end.", "tip": "A quick, protein-and-fibre dinner that's light yet satisfying."}, {"id": "d23", "name": "Ivy Gourd (Tindora) Dal with small Roti", "meal": "dinner", "months": [8, 9], "cal": 370, "protein": 16, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Ivy gourd, toor dal, small roti", "method": "Cook ivy gourd with toor dal and light spices; serve with a small roti.", "tip": "A mild, low-GI dinner suited to lighter monsoon appetites."}, {"id": "d24", "name": "Pumpkin & Moong Dal Soup", "meal": "dinner", "months": [9, 10, 11], "cal": 340, "protein": 15, "carbs": 34, "fiber": 7, "gi": "low", "ingredients": "Pumpkin, moong dal, light spices, blended to soup", "method": "Simmer pumpkin with moong dal, blend lightly for a warm soup-like dal.", "tip": "Blending adds comforting texture while keeping the meal light for the evening."}, {"id": "d25", "name": "Mushroom & Vegetable Stir-fry", "meal": "dinner", "months": [9, 10, 11], "cal": 350, "protein": 18, "carbs": 24, "fiber": 6, "gi": "low", "ingredients": "Mushrooms, capsicum, onion, light soy-garlic sauce", "method": "Stir-fry mushrooms and vegetables quickly with minimal oil.", "tip": "Mushrooms bring umami and protein with very few carbs - great for dinner."}, {"id": "d26", "name": "Amaranth Greens Dal with small Roti", "meal": "dinner", "months": [9, 10, 11], "cal": 370, "protein": 16, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Amaranth (chaulai) greens, moong dal, small roti", "method": "Cook amaranth greens with moong dal; serve with a small roti.", "tip": "Seasonal greens add minerals and fibre with minimal calories."}, {"id": "d27", "name": "Beetroot & Vegetable Soup with Salad", "meal": "dinner", "months": [9, 10, 11], "cal": 330, "protein": 13, "carbs": 34, "fiber": 8, "gi": "medium", "ingredients": "Beetroot, mixed vegetables, light broth, side salad", "method": "Simmer beetroot with vegetables into a light soup; serve with a fresh salad.", "tip": "Pairing beetroot with a fibrous salad helps offset its natural sugars."}, {"id": "d28", "name": "Carrot Ginger Soup with Grilled Paneer", "meal": "dinner", "months": [11, 12], "cal": 370, "protein": 19, "carbs": 30, "fiber": 7, "gi": "low", "ingredients": "Carrot, ginger, light broth, grilled low-fat paneer", "method": "Simmer carrots with ginger into a warm soup; serve alongside grilled paneer.", "tip": "Ginger aids digestion and adds warmth on cold winter evenings."}, {"id": "d29", "name": "Sarson Saag (light) with small Makki Roti", "meal": "dinner", "months": [11, 12], "cal": 390, "protein": 17, "carbs": 40, "fiber": 8, "gi": "medium", "ingredients": "Mustard & spinach greens, minimal ghee, small makki roti", "method": "Cook mustard and spinach greens down with minimal ghee; serve with a small makki roti.", "tip": "Enjoy this winter classic in a smaller, lighter portion at dinner."}, {"id": "d30", "name": "Vegetable Stew with Millet", "meal": "dinner", "months": [11, 12], "cal": 380, "protein": 15, "carbs": 40, "fiber": 8, "gi": "low", "ingredients": "Mixed winter vegetables, light coconut milk, foxtail millet", "method": "Simmer vegetables in a thin stew; serve over a small portion of cooked millet.", "tip": "Millet at dinner digests more slowly than rice, helping steady morning blood sugar."}, {"id": "d31", "name": "Methi Dal (thin) with small Roti", "meal": "dinner", "months": [11, 12], "cal": 370, "protein": 16, "carbs": 38, "fiber": 8, "gi": "low", "ingredients": "Fresh fenugreek leaves, moong dal, small roti", "method": "Cook fenugreek leaves with moong dal into a light dal; serve with a small roti.", "tip": "Fenugreek at dinner may help moderate fasting blood sugar the next morning."}, {"id": "d32", "name": "Cauliflower & Pea Soup", "meal": "dinner", "months": [11, 12], "cal": 330, "protein": 14, "carbs": 32, "fiber": 7, "gi": "low", "ingredients": "Cauliflower, green peas, light broth", "method": "Simmer cauliflower and peas, blend partially for a creamy-textured soup without cream.", "tip": "A naturally creamy-tasting soup from pureed vegetables - no dairy cream needed."}, {"id": "d33", "name": "Turai Chana Dal (thin) with small Roti", "meal": "dinner", "months": [11, 12], "cal": 370, "protein": 16, "carbs": 38, "fiber": 7, "gi": "low", "ingredients": "Ridge gourd, chana dal, small roti", "method": "Cook ridge gourd with chana dal; serve with a small roti.", "tip": "A gentle, warming dinner suited to cooler weather."}, {"id": "d34", "name": "Beetroot Soup with Sprouts Salad", "meal": "dinner", "months": [11, 12], "cal": 340, "protein": 17, "carbs": 32, "fiber": 9, "gi": "medium", "ingredients": "Beetroot, light broth, mixed sprouts salad", "method": "Simmer beetroot into a light soup; serve with a fresh sprouts salad on the side.", "tip": "The sprouts salad's protein and fibre balance the beetroot's natural sugars."}];
+</script>
+<script>
+/* ---------- Scheduling (least-recently-used, seasonally aware) ---------- */
+function pickRecipe(pool, month, dayIndex, lastUsed, minGapDays) {
+  const eligible = pool.filter(r => r.months.includes(month));
+  const candidates = eligible.length ? eligible : pool;
+  const fresh = candidates.filter(r => {
+    const last = lastUsed[r.id];
+    return last === undefined || (dayIndex - last) >= minGapDays;
+  });
+  const useFrom = fresh.length ? fresh : candidates;
+  useFrom.sort((a,b) => {
+    const la = lastUsed[a.id] === undefined ? -Infinity : lastUsed[a.id];
+    const lb = lastUsed[b.id] === undefined ? -Infinity : lastUsed[b.id];
+    if (la !== lb) return la - lb;
+    return a.id.localeCompare(b.id);
+  });
+  const chosen = useFrom[0];
+  lastUsed[chosen.id] = dayIndex;
+  return chosen;
+}
+
+function buildSchedule(recipes, startDate, endDate, minGapDays) {
+  minGapDays = minGapDays || 30;
+  const byMeal = { breakfast: [], lunch: [], dinner: [] };
+  recipes.forEach(r => byMeal[r.meal].push(r));
+  const lastUsed = { breakfast: {}, lunch: {}, dinner: {} };
+  const schedule = [];
+  let dayIndex = 0;
+  for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate()+1)) {
+    const month = d.getMonth() + 1;
+    const entry = { date: new Date(d), meals: {} };
+    ["breakfast","lunch","dinner"].forEach(meal => {
+      entry.meals[meal] = pickRecipe(byMeal[meal], month, dayIndex, lastUsed[meal], minGapDays);
+    });
+    schedule.push(entry);
+    dayIndex++;
+  }
+  return schedule;
+}
+
+/* ---------- Helpers ---------- */
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function seasonLabel(month) {
+  if (month === 8 || month === 9) return "Monsoon produce";
+  if (month === 10) return "Post-monsoon produce";
+  if (month === 11 || month === 12) return "Winter produce";
+  return "Seasonal";
+}
+function fmtDateKey(d) { return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function isSameDay(a,b) { return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+
+/* ---------- Build schedule for "remaining of the calendar year" ---------- */
+const today = new Date(); today.setHours(0,0,0,0);
+const yearEnd = new Date(today.getFullYear(), 11, 31);
+const schedule = buildSchedule(RECIPES, today, yearEnd, 30);
+
+/* ---------- Render ---------- */
+const MEAL_META = {
+  breakfast: { icon: "🌅", label: "Breakfast" },
+  lunch: { icon: "🍽️", label: "Lunch" },
+  dinner: { icon: "🌙", label: "Dinner" }
+};
+
+function giDot(gi) {
+  return `<span class="gi-dot gi-${gi}"></span>`;
+}
+
+function mealRowHTML(dayIdx, meal, recipe) {
+  const m = MEAL_META[meal];
+  return `<div class="meal-row" data-meal="${meal}" data-day="${dayIdx}" data-recipe="${recipe.id}">
+    <div class="meal-icon ${meal}">${m.icon}</div>
+    <div class="meal-info">
+      <div class="meal-label">${m.label}</div>
+      <div class="meal-name">${recipe.name}</div>
+    </div>
+    <div class="meal-macros">${giDot(recipe.gi)}${recipe.cal} kcal · ${recipe.protein}g P</div>
+  </div>`;
+}
+
+function dayCardHTML(idx, entry) {
+  const d = entry.date;
+  const isToday = isSameDay(d, today);
+  const b = entry.meals.breakfast, l = entry.meals.lunch, dn = entry.meals.dinner;
+  const totalCal = b.cal + l.cal + dn.cal;
+  const totalProtein = b.protein + l.protein + dn.protein;
+  const totalFiber = b.fiber + l.fiber + dn.fiber;
+  return `<div class="day-card${isToday ? " today" : ""}" data-day="${idx}" id="day-${fmtDateKey(d)}">
+    <div class="day-head">
+      <span class="day-date">${DOW_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()].slice(0,3)} ${d.getDate()}</span>
+      ${isToday ? '<span class="today-tag">Today</span>' : ''}
+      <span class="season-pill">${seasonLabel(d.getMonth()+1)}</span>
+    </div>
+    ${mealRowHTML(idx,"breakfast",b)}
+    ${mealRowHTML(idx,"lunch",l)}
+    ${mealRowHTML(idx,"dinner",dn)}
+    <div class="day-totals">Day total ≈ ${totalCal} kcal · ${totalProtein}g protein · ${totalFiber}g fibre</div>
+  </div>`;
+}
+
+function render() {
+  const main = document.getElementById("main");
+  const byMonthKey = {};
+  schedule.forEach((entry, idx) => {
+    const key = entry.date.getFullYear()+"-"+entry.date.getMonth();
+    if (!byMonthKey[key]) byMonthKey[key] = [];
+    byMonthKey[key].push([idx, entry]);
+  });
+  let html = "";
+  Object.keys(byMonthKey).forEach(key => {
+    const items = byMonthKey[key];
+    const first = items[0][1].date;
+    const isCurrentMonth = first.getMonth() === today.getMonth() && first.getFullYear() === today.getFullYear();
+    html += `<details class="month" ${isCurrentMonth ? "open" : ""}>
+      <summary>${MONTH_NAMES[first.getMonth()]} ${first.getFullYear()} <span class="month-meta">${items.length} days</span></summary>
+      <div class="month-body">${items.map(([idx,e]) => dayCardHTML(idx,e)).join("")}</div>
+    </details>`;
+  });
+  main.innerHTML = html;
+
+  document.getElementById("stats-row").innerHTML = `
+    <span class="stat-chip">${schedule.length} days planned</span>
+    <span class="stat-chip">${RECIPES.length} recipes in rotation</span>
+    <span class="stat-chip">Through Dec 31, ${yearEnd.getFullYear()}</span>`;
+}
+render();
+
+/* ---------- Modal ---------- */
+const modalBackdrop = document.getElementById("modal-backdrop");
+const modalBody = document.getElementById("modal-body");
+function openModal(meal, recipeId) {
+  const recipe = RECIPES.find(r => r.id === recipeId);
+  if (!recipe) return;
+  const m = MEAL_META[meal];
+  modalBody.innerHTML = `
+    <span class="modal-meal-tag" style="background:var(--${meal})">${m.icon} ${m.label}</span>
+    <h2>${recipe.name}</h2>
+    <div class="macro-grid">
+      <div class="macro-tile"><div class="macro-value">${recipe.cal}</div><div class="macro-label">kcal</div></div>
+      <div class="macro-tile"><div class="macro-value">${recipe.protein}g</div><div class="macro-label">Protein</div></div>
+      <div class="macro-tile"><div class="macro-value">${recipe.fiber}g</div><div class="macro-label">Fibre</div></div>
+      <div class="macro-tile"><div class="macro-value">${giDot(recipe.gi)}${recipe.gi === 'low' ? 'Low' : 'Med'}</div><div class="macro-label">GI</div></div>
+    </div>
+    <div class="modal-section"><h3>Ingredients</h3><p>${recipe.ingredients}</p></div>
+    <div class="modal-section"><h3>Method</h3><p>${recipe.method}</p></div>
+    <div class="tip-box">💡 ${recipe.tip}</div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+document.getElementById("main").addEventListener("click", (e) => {
+  const row = e.target.closest(".meal-row");
+  if (!row) return;
+  openModal(row.dataset.meal, row.dataset.recipe);
+});
+document.getElementById("modal-close").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.remove("open"); });
+
+/* ---------- Meal filter chips ---------- */
+document.getElementById("meal-filters").addEventListener("click", (e) => {
+  const chip = e.target.closest(".filter-chip");
+  if (!chip) return;
+  document.querySelectorAll("#meal-filters .filter-chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  const meal = chip.dataset.meal;
+  document.querySelectorAll(".meal-row").forEach(row => {
+    row.classList.toggle("filtered-out", meal !== "all" && row.dataset.meal !== meal);
+  });
+});
+
+/* ---------- Search ---------- */
+const searchInput = document.getElementById("search");
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim().toLowerCase();
+  const emptyState = document.getElementById("empty-state");
+  let anyVisible = false;
+  document.querySelectorAll(".day-card").forEach(card => {
+    const idx = card.dataset.day;
+    const entry = schedule[idx];
+    const hay = ["breakfast","lunch","dinner"].map(m => entry.meals[m].name + " " + entry.meals[m].ingredients).join(" ").toLowerCase();
+    const match = q === "" || hay.includes(q);
+    card.classList.toggle("hidden", !match);
+    if (match) anyVisible = true;
+  });
+  if (q !== "") {
+    document.querySelectorAll("details.month").forEach(d => d.open = true);
+  } else {
+    document.querySelectorAll("details.month").forEach(d => {
+      const first = d.querySelector(".day-card");
+      d.open = first && first.id === "day-" + fmtDateKey(today) ? true : d.open;
+    });
+    render_open_current_month();
+  }
+  emptyState.style.display = anyVisible ? "none" : "block";
+});
+function render_open_current_month() {
+  document.querySelectorAll("details.month").forEach((d,i) => {
+    const cards = d.querySelectorAll(".day-card");
+    if (!cards.length) return;
+  });
+}
+
+/* ---------- Jump to today ---------- */
+document.getElementById("jump-today").addEventListener("click", () => {
+  const el = document.getElementById("day-" + fmtDateKey(today));
+  if (el) {
+    const details = el.closest("details.month");
+    if (details) details.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.style.transition = "box-shadow .3s";
+    el.style.boxShadow = "0 0 0 3px var(--today-ring)";
+    setTimeout(() => { el.style.boxShadow = ""; }, 1200);
+  }
+});
+
+/* Auto-scroll to today on load */
+window.addEventListener("load", () => {
+  const el = document.getElementById("day-" + fmtDateKey(today));
+  if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+});
+</script>
+</body>
+</html>
